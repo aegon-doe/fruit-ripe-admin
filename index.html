@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>刚好熟 · 订单管理后台</title>
+<script src="https://res.wx.qq.com/open/js/cloudbase/1.1.0/cloud.js"></script>
+<style>
+  :root {
+    --green: #8fbc4f; --green-deep: #4f7a2e; --green-soft: #f7faf0;
+    --ink: #4a3b32; --muted: #8d8076; --faint: #b8ada3; --line: #efe6df;
+    --red: #d85a30; --amber: #ba7517; --bg: #faf7f2; --card: #fff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; line-height: 1.6; }
+  button, input, select { font-family: inherit; }
+  .hidden { display: none !important; }
+
+  /* 登录 */
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--card); border: 2px solid var(--ink); border-radius: 18px; padding: 34px 28px; box-shadow: 0 6px 0 var(--ink); }
+  .login-logo { font-size: 13px; letter-spacing: 4px; color: var(--green-deep); font-weight: 700; }
+  .login-title { font-size: 26px; font-weight: 800; margin: 8px 0 4px; }
+  .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .login-card input { width: 100%; border: 2px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 15px; outline: none; }
+  .login-card input:focus { border-color: var(--green); }
+  .btn { background: var(--green); color: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 11px 18px; font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+  .btn-block { width: 100%; margin-top: 16px; font-size: 15px; }
+  .login-tip { font-size: 12px; color: var(--faint); margin-top: 16px; text-align: center; }
+
+  /* 主界面 */
+  #main { max-width: 1160px; margin: 0 auto; padding: 24px 20px 60px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  .brand { font-size: 22px; font-weight: 800; }
+  .brand small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .mode-badge { font-size: 12px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); background: #fff; }
+  .mode-badge.on { color: var(--green-deep); border-color: var(--green); background: var(--green-soft); font-weight: 700; }
+  .link-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .stat-label { font-size: 12px; color: var(--muted); }
+  .stat-val { font-size: 28px; font-weight: 800; margin-top: 4px; }
+  .stat-val small { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .tabs { display: flex; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  .tab { padding: 7px 14px; border-radius: 7px; cursor: pointer; font-size: 13px; color: var(--muted); border: none; background: none; }
+  .tab.on { background: var(--green-soft); color: var(--green-deep); font-weight: 700; }
+  .toolbar select, .toolbar input { border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; font-size: 13px; background: #fff; outline: none; }
+  .toolbar input { min-width: 180px; }
+  .toolbar .spacer { flex: 1; }
+  .refresh { font-size: 12px; }
+
+  .orders { display: flex; flex-direction: column; gap: 12px; }
+  .order { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .order-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .order-no { font-weight: 700; font-size: 15px; }
+  .order-meta { font-size: 12px; color: var(--faint); margin-left: 10px; font-weight: 400; }
+  .status { font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 99px; }
+  .status-pending { background: #fdf3e7; color: var(--amber); }
+  .status-delivering { background: #eaf1fb; color: #185fa5; }
+  .status-done { background: var(--green-soft); color: var(--green-deep); }
+  .order-body { display: grid; grid-template-columns: 1fr auto; gap: 18px; padding-top: 14px; }
+  .goods-line { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .goods-line .x { color: var(--faint); margin: 0 8px; }
+  .order-info { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.9; }
+  .order-info b { color: var(--ink); font-weight: 600; }
+  .code-tag { display: inline-block; background: var(--green-soft); color: var(--green-deep); border: 1px solid var(--green); border-radius: 6px; padding: 1px 10px; font-weight: 800; letter-spacing: 2px; margin-left: 6px; }
+  .order-side { text-align: right; min-width: 150px; }
+  .order-total { font-size: 20px; font-weight: 800; }
+  .order-total small { font-size: 12px; color: var(--muted); font-weight: 400; display: block; }
+  .order-actions { margin-top: 12px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+  .order-actions button { font-size: 12px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
+  .order-actions button.primary { background: var(--green); color: #fff; border-color: var(--ink); }
+  .mode-tag { font-size: 11px; padding: 2px 9px; border-radius: 99px; background: #f1efe8; color: var(--muted); margin-left: 8px; }
+  .mode-tag.delivery { background: #eaf1fb; color: #185fa5; }
+
+  .empty { text-align: center; padding: 60px 20px; color: var(--faint); }
+  .empty-ico { font-size: 44px; margin-bottom: 10px; }
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; padding: 11px 22px; border-radius: 99px; font-size: 13px; opacity: 0; transition: .25s; pointer-events: none; z-index: 99; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* 配置提示 */
+  .notice { background: #fff8e6; border: 1px solid #eec97a; border-radius: 12px; padding: 14px 18px; font-size: 13px; margin-bottom: 20px; line-height: 1.8; }
+  .notice b { color: #854f0b; }
+  .notice code { background: #f5ecd4; padding: 1px 6px; border-radius: 4px; }
+
+  @media (max-width: 760px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .order-body { grid-template-columns: 1fr; }
+    .order-side { text-align: left; }
+    .order-actions { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 登录页 -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-logo">JUST RIPE</div>
+    <div class="login-title">刚好熟 · 订单后台</div>
+    <div class="login-sub">果子熟得刚好，订单也看得明白</div>
+    <input type="password" id="pwd" placeholder="请输入管理密码" onkeydown="if(event.key==='Enter')doLogin()" />
+    <button class="btn btn-block" onclick="doLogin()">进后台</button>
+    <div class="login-tip">初始密码见页面源码顶部 CONFIG.password，建议修改</div>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="main" class="hidden">
+  <div class="topbar">
+    <div class="brand">刚好熟 · 订单管理 <small id="modeText"></small></div>
+    <div class="topbar-right">
+      <span class="mode-badge" id="cloudBadge"></span>
+      <button class="link-btn" onclick="logout()">退出</button>
+    </div>
+  </div>
+
+  <div class="notice" id="notice"></div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-label">今日订单</div><div class="stat-val" id="stToday">0</div></div>
+    <div class="stat"><div class="stat-label">待处理</div><div class="stat-val" id="stPending">0</div></div>
+    <div class="stat"><div class="stat-label">今日营业额</div><div class="stat-val" id="stAmount">¥0</div></div>
+    <div class="stat"><div class="stat-label">累计订单</div><div class="stat-val" id="stTotal">0</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-t="all">全部</button>
+      <button class="tab" data-t="pending">待取餐</button>
+      <button class="tab" data-t="delivering">配送中</button>
+      <button class="tab" data-t="done">已完成</button>
+    </div>
+    <select id="storeFilter" onchange="render()">
+      <option value="">全部门店</option>
+    </select>
+    <input id="search" placeholder="搜订单号 / 取件码 / 联系人" oninput="render()" />
+    <div class="spacer"></div>
+    <button class="btn refresh" onclick="loadOrders()">刷新订单</button>
+  </div>
+
+  <div class="orders" id="orders"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 配置区：按你的情况改这里 ============ */
+const CONFIG = {
+  // 小程序 AppID（资源方）
+  appid: 'wx54d549fb46d4ad60',
+  // 云开发环境 ID。留空则使用「演示数据」模式
+  env: 'ganghaoshu-d4gu9wauldbfb168b',
+  // 后台管理密码，建议改成只有你知道的
+  password: 'just ripe 2026'
+}
+/* ================================================= */
+
+const DEMO_ORDERS = [
+  { id: 'd1', orderNo: 'GS202612081930123', mode: 'pickup', storeName: '刚好熟鲜果（科技园店）', pickupCode: 'A372', pickupAddress: '科苑南路 3099 号 · 创新大厦 1 层', items: [{ name: '阳光玫瑰葡萄', price: 39.9, count: 1 }, { name: '鲜切果盒', price: 25, count: 2 }], goodsTotal: 89.9, packingFee: 1, total: 90.9, remark: '帮我挑熟一点的', pickupTime: '尽快取餐', status: 'pending', createdAt: '2026-12-08 19:30' },
+  { id: 'd2', orderNo: 'GS202612081845678', mode: 'delivery', storeName: '刚好熟鲜果（海岸城店）', deliveryAddress: { name: '李先生', phone: '139****2233', detail: '海岸城 · 文心五路 33 号 B1' }, items: [{ name: '草莓礼盒', price: 68, count: 1 }, { name: '现榨橙汁', price: 18, count: 2 }], goodsTotal: 104, packingFee: 1, total: 105, remark: '', pickupTime: '30 分钟后', status: 'delivering', createdAt: '2026-12-08 18:45' },
+  { id: 'd3', orderNo: 'GS202612081702345', mode: 'pickup', storeName: '刚好熟鲜果（科技园店）', pickupCode: 'C508', pickupAddress: '科苑南路 3099 号 · 创新大厦 1 层', items: [{ name: '进口车厘子', price: 88, count: 1 }], goodsTotal: 88, packingFee: 1, total: 89, remark: '', pickupTime: '尽快取餐', status: 'done', createdAt: '2026-12-08 17:02' }
+]
+
+let allOrders = []
+let curTab = 'all'
+let db = null
+let logged = false
+
+const $ = (id) => document.getElementById(id)
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2000); }
+
+function doLogin() {
+  if ($('pwd').value.trim() !== CONFIG.password) { toast('密码不对，再想想'); return; }
+  logged = true
+  $('login').classList.add('hidden')
+  $('main').classList.remove('hidden')
+  initCloud()
+  loadOrders()
+}
+function logout() { logged = false; $('main').classList.add('hidden'); $('login').classList.remove('hidden'); $('pwd').value = ''; }
+
+async function initCloud() {
+  if (CONFIG.env && CONFIG.appid && window.Cloud) {
+    try {
+      // 微信云开发官方 Web SDK：免登录模式访问小程序云资源
+      const client = new Cloud.Cloud({
+        identityless: true,
+        resourceAppid: CONFIG.appid,
+        resourceEnv: CONFIG.env
+      })
+      await client.init()
+      db = client.database()
+      $('cloudBadge').textContent = '云端已连接'
+      $('cloudBadge').classList.add('on')
+      $('notice').innerHTML = '<b>云端模式</b>：正在读取云数据库 <code>orders</code> 集合的订单。新订单刷新后会出现在这里。'
+    } catch (e) {
+      db = null
+      $('cloudBadge').textContent = '云端连接失败'
+      $('notice').innerHTML = '<b>云端连接失败</b>：请确认已勾选「未登录用户访问云资源」、orders 集合权限为「所有用户可读写」、且 AppID 与环境 ID 正确。当前显示演示数据。'
+    }
+  } else {
+    $('cloudBadge').textContent = '演示模式'
+    $('notice').innerHTML = '<b>演示模式</b>：当前用的是示例订单。确认 <code>CONFIG</code> 里的 AppID 和环境 ID 后即可读取真实订单。'
+  }
+}
+
+async function loadOrders() {
+  if (db) {
+    try {
+      const res = await db.collection('orders').orderBy('createdAt', 'desc').limit(200).get()
+      allOrders = res.data || []
+    } catch (e) {
+      toast('读取订单失败：' + (e.message || e))
+      allOrders = DEMO_ORDERS
+    }
+  } else {
+    allOrders = DEMO_ORDERS
+  }
+  buildStoreFilter()
+  render()
+}
+
+function buildStoreFilter() {
+  const sel = $('storeFilter')
+  const stores = [...new Set(allOrders.map((o) => o.storeName).filter(Boolean))]
+  sel.innerHTML = '<option value="">全部门店</option>' + stores.map((s) => `<option value="${s}">${s}</option>`).join('')
+}
+
+function todayStr() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; }
+
+function renderStats() {
+  const today = todayStr()
+  const todayList = allOrders.filter((o) => (o.createdAt || '').indexOf(today) === 0)
+  $('stToday').textContent = todayList.length
+  $('stPending').textContent = allOrders.filter((o) => o.status === 'pending' || o.status === 'delivering').length
+  $('stAmount').innerHTML = '¥' + todayList.reduce((s, o) => s + (o.total || 0), 0).toFixed(1)
+  $('stTotal').textContent = allOrders.length
+}
+
+function render() {
+  renderStats()
+  const store = $('storeFilter').value
+  const kw = $('search').value.trim().toLowerCase()
+  let list = allOrders.filter((o) => curTab === 'all' || o.status === curTab)
+  if (store) list = list.filter((o) => o.storeName === store)
+  if (kw) list = list.filter((o) => (o.orderNo + (o.pickupCode || '') + JSON.stringify(o.deliveryAddress || {})).toLowerCase().indexOf(kw) >= 0)
+
+  const statusText = { pending: '待取餐', delivering: '配送中', done: '已完成' }
+  if (!list.length) {
+    $('orders').innerHTML = '<div class="empty"><div class="empty-ico">🧾</div>这里还没有订单</div>'
+    return
+  }
+  $('orders').innerHTML = list.map((o) => {
+    const addr = o.mode === 'pickup'
+      ? `${o.storeName || ''} · ${o.pickupAddress || ''}${o.pickupCode ? `<span class="code-tag">${o.pickupCode}</span>` : ''}`
+      : `${(o.deliveryAddress || {}).detail || ''} · ${(o.deliveryAddress || {}).name || ''} ${(o.deliveryAddress || {}).phone || ''}`
+    const nextStatus = o.status === 'pending' ? 'delivering' : o.status === 'delivering' ? 'done' : null
+    const nextLabel = o.status === 'pending' ? '开始配送' : o.status === 'delivering' ? '标记完成' : ''
+    return `<div class="order">
+      <div class="order-head">
+        <div><span class="order-no">${o.orderNo}</span><span class="order-meta">${o.createdAt}</span><span class="mode-tag ${o.mode === 'delivery' ? 'delivery' : ''}">${o.mode === 'delivery' ? '外送' : '到店取'}</span></div>
+        <div class="status status-${o.status}">${statusText[o.status] || o.status}</div>
+      </div>
+      <div class="order-body">
+        <div>
+          ${o.items.map((i) => `<div class="goods-line"><span>${i.name}<span class="x">×${i.count}</span></span><span>¥${(i.price * i.count).toFixed(1)}</span></div>`).join('')}
+          <div class="order-info">
+            <div><b>${o.mode === 'delivery' ? '送到' : '取件'}</b>：${addr}</div>
+            ${o.remark ? `<div><b>备注</b>：${o.remark}</div>` : ''}
+            <div><b>时间</b>：${o.pickupTime || '尽快取餐'}</div>
+          </div>
+        </div>
+        <div class="order-side">
+          <div class="order-total">¥${(o.total || 0).toFixed(1)}<small>含包装 ¥${o.packingFee || 0}</small></div>
+          <div class="order-actions">
+            ${nextStatus ? `<button class="primary" onclick="changeStatus('${o.id}', '${nextStatus}')">${nextLabel}</button>` : ''}
+            ${o.status !== 'done' ? `<button onclick="changeStatus('${o.id}', 'done')">直接完成</button>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>`
+  }).join('')
+}
+
+async function changeStatus(id, status) {
+  const o = allOrders.find((x) => x.id === id)
+  if (!o) return
+  o.status = status
+  render()
+  if (db) {
+    try { await db.collection('orders').where({ id }).update({ data: { status } }); toast('状态已更新') }
+    catch (e) { toast('云端更新失败，仅本地生效') }
+  } else {
+    toast('演示模式：状态仅本次生效')
+  }
+}
+
+document.querySelectorAll('.tab').forEach((t) => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on'))
+    t.classList.add('on')
+    curTab = t.dataset.t
+    render()
+  }
+})
+</script>
+</body>
+</html>
